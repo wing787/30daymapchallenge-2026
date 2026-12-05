@@ -1,0 +1,11 @@
+{
+  "japan": {
+    "label": "全国図",
+    "bounds": { "west": 122.5, "south": 23.5, "east": 149.0, "north": 46.0 },
+    "outsideNote": "小笠原諸島・南鳥島は図郭外"
+  },
+  "kanto": {
+    "label": "関東図",
+    "bounds": { "west": 138.4, "south": 34.85, "east": 141.0, "north": 37.2 }
+  }
+}

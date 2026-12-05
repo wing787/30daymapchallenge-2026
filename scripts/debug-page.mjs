@@ -1,0 +1,16 @@
+import { createServer } from "vite";
+import { chromium } from "playwright-core";
+const server = await createServer({ server: { port: 0 }, logLevel: "warn" });
+await server.listen();
+const base = server.resolvedUrls.local[0];
+const browser = await chromium.launch({ channel: "chrome", args: ["--enable-unsafe-swiftshader"] });
+const page = await browser.newPage({ viewport: { width: 1200, height: 1500 } });
+page.on("console", (m) => console.log("console", m.type(), m.text().slice(0, 300)));
+page.on("pageerror", (e) => console.log("pageerror", e.message));
+page.on("response", (r) => { if (r.url().includes("cyberjapandata")) console.log("gsi", r.status(), r.url().split("/xyz/")[1]); });
+page.on("requestfailed", (r) => console.log("reqfail", r.url().slice(0, 120), r.failure()?.errorText));
+await page.goto(`${base}${process.argv[2]}`);
+await page.waitForTimeout(Number(process.argv[3] ?? 15000));
+console.log(await page.evaluate(() => JSON.stringify({ ready: window.__sheetReady, err: window.__sheetError, count: window.__sheetCount, frame: document.querySelector(".sheet-frame")?.getAttribute("style") })));
+await page.screenshot({ path: process.argv[4] ?? "/private/tmp/claude-501/s/144797989029/scratchpad/debug.png" });
+await browser.close(); await server.close();

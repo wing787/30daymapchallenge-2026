@@ -1,0 +1,28 @@
+{
+  "source": "N03-20260101_prefecture.shp",
+  "input_features": 123025,
+  "crs": "JGD2011 (EPSG:6668)",
+  "read_s": 0.44,
+  "frames": {
+    "japan": {
+      "parts": 483,
+      "dissolve_s": 129.24,
+      "total_s": 129.89,
+      "bytes": 329773,
+      "tolerance": 0.005,
+      "min_area": 2.5e-05,
+      "precision": 4,
+      "pre_simplify": 0.001
+    },
+    "kanto": {
+      "parts": 107,
+      "dissolve_s": 1.46,
+      "total_s": 1.94,
+      "bytes": 161759,
+      "tolerance": 0.0005,
+      "min_area": 2.5e-07,
+      "precision": 5,
+      "pre_simplify": null
+    }
+  }
+}

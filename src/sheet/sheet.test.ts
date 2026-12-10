@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { FRAMES, fitZoom, frameAspect, frameCenter, latFromMercatorY, mercatorY } from "./frames.ts";
 import { chooseStep, formatLat, formatLon, tickValues } from "./graticule.ts";
 import { formatDistance, metersPerPixel, niceScale } from "./scale.ts";
+import { splitUrls } from "./attribution.ts";
 
 test("mercatorY と逆関数が往復する", () => {
   for (const lat of [-60, 0, 23.5, 35.68, 46]) {
@@ -60,4 +61,13 @@ test("niceScale は上限以下の 1・2・5 系列を選ぶ", () => {
   assert.equal(s.label, "100 km");
   assert.equal(niceScale(10, 30).meters, 200);
   assert.equal(formatDistance(500), "500 m");
+});
+
+test("出典の URL を切り出す: 全角の括弧は URL に含めない", () => {
+  assert.deepEqual(splitUrls("出典：地理院タイル（https://maps.gsi.go.jp/development/ichiran.html）"), [
+    { text: "出典：地理院タイル（" },
+    { text: "https://maps.gsi.go.jp/development/ichiran.html", href: "https://maps.gsi.go.jp/development/ichiran.html" },
+    { text: "）" },
+  ]);
+  assert.deepEqual(splitUrls("URL なし"), [{ text: "URL なし" }]);
 });

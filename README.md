@@ -14,7 +14,7 @@ Thirty maps for the 2026 challenge, all drawn inside the same two map frames —
 
 | 日 | テーマ | 地図 | データ |
 |---|---|---|---|
-| — | — | まだありません | — |
+| 1 | Points | [全国の駅 10,234 点](out/d01.png) | 国土数値情報 鉄道 N02-25（CC BY 4.0） |
 
 ## 作り方
 
@@ -23,7 +23,7 @@ Thirty maps for the 2026 challenge, all drawn inside the same two map frames —
 ```sh
 nvm use                 # Node 26（Vite 8 は 22.12 以上が必要）
 npm ci
-npm run dev             # 一覧。?day=17 で 1 日分
+npm run dev             # 一覧。?day=17 で 1 日分（拡大・移動できるウェブ地図。範囲は図郭の内側だけ）
 npm test                # 図郭・目盛・縮尺・標高の変換のテスト
 npm run export -- 17    # out/d17.png（1200×1500 CSS px の 2 倍）。手元の Chrome を使う
 

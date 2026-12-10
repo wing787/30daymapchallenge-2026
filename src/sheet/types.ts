@@ -57,7 +57,7 @@ export interface SheetSpec {
   readonly attribution: readonly string[];
   /** データの素性の 1 行（PLAN §2 趣向 D）。実測値だけ。未計測のあいだは空にしておく */
   readonly provenance: string;
-  /** 操作できる地図にするか。既定 false（静的な図葉） */
+  /** ウェブで操作できる地図にするか。既定 true。PNG の書き出しではいつも静的 */
   readonly interactive?: boolean;
 }
 

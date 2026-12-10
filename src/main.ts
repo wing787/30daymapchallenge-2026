@@ -78,7 +78,7 @@ async function renderDay(dayNo: number, sheetIndex: number | null, exportMode: b
     app.append(back);
   }
 
-  const rendered = sheets.map((spec) => renderSheet(app, day, spec, { fit: exportMode }));
+  const rendered = sheets.map((spec) => renderSheet(app, day, spec, { export: exportMode }));
   if (day.exception && !exportMode) {
     const note = document.createElement("p");
     note.className = "day-exception";

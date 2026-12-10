@@ -7,6 +7,7 @@ import { FRAMES, fitZoom, frameAspect, frameCenter } from "./frames.ts";
 import { chooseStep, formatLat, formatLon, tickValues } from "./graticule.ts";
 import { metersPerPixel, niceScale } from "./scale.ts";
 import { renderLegend } from "./legend.ts";
+import { splitUrls } from "./attribution.ts";
 import type { DayMap, SheetSpec, Theme, UiColors } from "./types.ts";
 
 const TICK_MAX = 6;
@@ -73,8 +74,8 @@ export interface RenderedSheet {
 }
 
 export interface RenderOptions {
-  /** 書き出し用: 図葉の高さを画面に合わせ、地図を余白に収める */
-  readonly fit: boolean;
+  /** 書き出し用: 画面いっぱいの図葉にし、地図は操作させない */
+  readonly export: boolean;
 }
 
 export function renderSheet(host: HTMLElement, day: DayMap, spec: SheetSpec, opts: RenderOptions): RenderedSheet {
@@ -83,7 +84,9 @@ export function renderSheet(host: HTMLElement, day: DayMap, spec: SheetSpec, opt
 
   const article = el("article", "sheet");
   article.dataset.theme = theme;
-  if (opts.fit) article.classList.add("sheet--fit");
+  // 図葉は画面の高さに収め、地図は残りの余白に収める（ウェブでも書き出しでも）
+  article.classList.add("sheet--fit");
+  if (opts.export) article.classList.add("sheet--export");
 
   const head = el("header", "sheet-head");
   head.append(
@@ -105,9 +108,21 @@ export function renderSheet(host: HTMLElement, day: DayMap, spec: SheetSpec, opt
   const scaleEl = el("div", "sheet-scale");
   const attribution = el("ul", "sheet-attribution");
   for (const line of [...spec.attribution, ...(frame.outsideNote ? [frame.outsideNote] : [])]) {
-    attribution.append(el("li", undefined, line));
+    const li = el("li");
+    for (const part of splitUrls(line)) {
+      if (!part.href) {
+        li.append(part.text);
+        continue;
+      }
+      const a = el("a", undefined, part.text);
+      a.href = part.href;
+      li.append(a);
+    }
+    attribution.append(li);
   }
   meta.append(scaleEl, attribution);
+  const resetButton = el("button", "sheet-reset", "図郭の全体に戻す");
+  resetButton.type = "button";
   if (spec.provenance) meta.append(el("p", "sheet-provenance", spec.provenance));
   foot.append(renderLegend(spec.legend), meta);
 
@@ -123,7 +138,8 @@ export function renderSheet(host: HTMLElement, day: DayMap, spec: SheetSpec, opt
     const availW = slot.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
     const availH = slot.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
     let w = availW;
-    if (opts.fit) w = Math.min(w, availH / aspect);
+    // 高さに合わせるかは CSS が決める（狭い画面では幅だけで決め、縦に流す）
+    if (cs.getPropertyValue("--sheet-fit-height").trim() !== "0") w = Math.min(w, availH / aspect);
     w = Math.floor(w);
     return { w, h: Math.round(w * aspect) };
   };
@@ -136,6 +152,9 @@ export function renderSheet(host: HTMLElement, day: DayMap, spec: SheetSpec, opt
   };
 
   const initial = applySize();
+  // ウェブでは操作できる地図にする。書き出し（fit）では静的にする
+  const interactive = !opts.export && (spec.interactive ?? true);
+  const b0 = frame.bounds;
   const map = new MapLibreMap({
     container: mapEl,
     style: {
@@ -145,10 +164,35 @@ export function renderSheet(host: HTMLElement, day: DayMap, spec: SheetSpec, opt
     },
     center: frameCenter(frame.bounds),
     zoom: fitZoom(frame.bounds, initial.w),
-    interactive: spec.interactive ?? false,
+    interactive,
+    // 趣向 A: 図郭の外には出られない。開いたときの表示が図郭そのもの
+    maxBounds: [
+      [b0.west, b0.south],
+      [b0.east, b0.north],
+    ],
+    minZoom: fitZoom(b0, initial.w),
+    // 目盛は北が上・回転なし・傾きなしの前提で計算する（graticule.ts）
+    dragRotate: false,
+    pitchWithRotate: false,
+    touchPitch: false,
+    maxPitch: 0,
+    rollEnabled: false,
+    // ページのスクロールを地図が奪わないように、Ctrl / ⌘ + ホイール、2 本指でだけ動かす
+    cooperativeGestures: interactive,
+    locale: {
+      "CooperativeGesturesHandler.WindowsHelpText": "Ctrl を押しながらスクロールすると拡大・縮小します",
+      "CooperativeGesturesHandler.MacHelpText": "⌘ を押しながらスクロールすると拡大・縮小します",
+      "CooperativeGesturesHandler.MobileHelpText": "2 本指で動かします",
+    },
     attributionControl: false,
     renderWorldCopies: false,
   });
+  if (interactive) {
+    scaleEl.after(resetButton);
+    resetButton.addEventListener("click", () => resetView());
+    map.keyboard.disableRotation();
+    map.touchZoomRotate.disableRotation();
+  }
 
   const drawFurniture = (): void => {
     ticks.replaceChildren();
@@ -181,10 +225,15 @@ export function renderSheet(host: HTMLElement, day: DayMap, spec: SheetSpec, opt
     scaleEl.replaceChildren(line, el("span", "scale-label", `${bar.label}（北緯 ${center.lat.toFixed(0)}° で）`));
   };
 
+  const resetView = (): void => {
+    map.jumpTo({ center: frameCenter(b0), zoom: fitZoom(b0, framed.clientWidth) });
+  };
+
   const onResize = (): void => {
     const s = applySize();
     map.resize();
-    map.jumpTo({ center: frameCenter(frame.bounds), zoom: fitZoom(frame.bounds, s.w) });
+    map.setMinZoom(fitZoom(b0, s.w));
+    resetView();
     drawFurniture();
   };
   const observer = new ResizeObserver(() => onResize());
@@ -192,6 +241,8 @@ export function renderSheet(host: HTMLElement, day: DayMap, spec: SheetSpec, opt
   const ready = new Promise<void>((resolve) => {
     map.once("load", () => {
       drawFurniture();
+      // 動かすたびに目盛と縮尺を計算し直す（DOM を数十個置き換えるだけなので軽い）
+      map.on("move", drawFurniture);
       observer.observe(slot);
       Promise.all([document.fonts.ready, new Promise<void>((r) => map.once("idle", () => r()))]).then(() => resolve());
     });

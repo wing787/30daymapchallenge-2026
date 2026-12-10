@@ -60,8 +60,21 @@ body.is-export {
 }
 
 .day-nav {
-  padding-block: var(--space-4) 0;
+  max-width: 1600px;
+  height: var(--day-nav-height);
+  display: flex;
+  align-items: end;
   font-size: var(--text-sm);
+}
+
+/* 日のページ: 戻るリンクの分だけ図葉を低くして、1 画面に収める */
+:root {
+  --day-nav-height: 2.5rem;
+}
+@media (min-width: 641px) {
+  .day-nav ~ .sheet--fit:not(.sheet--export) {
+    height: calc(100svh - var(--day-nav-height));
+  }
 }
 .day-nav a {
   color: inherit;

@@ -1,9 +1,13 @@
 # ギャラリー（ウェブ地図）を GitHub Pages に配備する。
 # PNG（out/）は手元で `npm run export` して、コミットしたものを使う（CI では書き出さない）。
+# プルリクエストではテスト・型チェック・ビルドだけを行い、配備しない。
+# ジョブ名 build は、main の ruleset が必須にしているチェックの名前。変えるときは ruleset も直す。
 name: Pages
 
 on:
   push:
+    branches: [main]
+  pull_request:
     branches: [main]
   workflow_dispatch:
 
@@ -12,10 +16,11 @@ permissions:
   pages: write
   id-token: write
 
-# 配備は 1 つずつ。進行中の配備は止めない（途中で止めると壊れた状態が残りうる）
+# 配備は 1 つずつ。進行中の配備は止めない（途中で止めると壊れた状態が残りうる）。
+# プルリクエストの確認は配備と別のグループにし、同じプルリクエストの古い実行は止める。
 concurrency:
-  group: pages
-  cancel-in-progress: false
+  group: ${{ github.event_name == 'pull_request' && format('pr-{0}', github.ref) || 'pages' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   build:
@@ -30,13 +35,16 @@ jobs:
       - run: npm test
       - run: npm run typecheck
       - run: npm run build
-      - uses: actions/configure-pages@v6
-      - uses: actions/upload-pages-artifact@v5
+      - if: github.event_name != 'pull_request'
+        uses: actions/configure-pages@v6
+      - if: github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@v5
         with:
           path: dist
 
   deploy:
     needs: build
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     environment:
       name: github-pages

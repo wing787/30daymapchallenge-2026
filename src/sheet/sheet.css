@@ -1,0 +1,300 @@
+/* 図葉（DESIGN-SYSTEM §7）。色はセマンティック層だけ、寸法はスケールのトークンだけを使う */
+
+.sheet {
+  background-color: var(--page);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  letter-spacing: var(--tracking-body);
+  padding: var(--space-12) var(--space-12) var(--space-8);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  max-width: 1200px;
+  margin-inline: auto;
+  box-sizing: border-box;
+}
+
+/* 図葉は画面の高さに収め、地図は残りの余白に収める */
+.sheet--fit {
+  height: 100svh;
+}
+
+/* 書き出し: 図葉 = 画面いっぱい（1200×1500） */
+.sheet--export {
+  width: 100vw;
+  max-width: none;
+  height: 100vh;
+}
+
+.sheet-head {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.sheet-kicker,
+.sheet-title-en {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+}
+
+.sheet-title {
+  margin: 0;
+  font-size: var(--text-xl);
+  font-weight: var(--weight-medium);
+  line-height: 1.4;
+}
+
+/* 目盛の文字のぶん、図郭の外に余白を取る */
+.sheet-slot {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: var(--space-6) var(--space-12) var(--space-6) var(--space-12);
+  min-height: 0;
+}
+
+.sheet--fit .sheet-slot {
+  flex: 1;
+  /* 狭い画面で整飾が縦に積まれても、地図が潰れないようにする */
+  min-height: min(60svh, 100vw);
+}
+
+.sheet-frame {
+  position: relative;
+  flex: none;
+}
+
+.sheet-map {
+  position: absolute;
+  inset: 0;
+  isolation: isolate;
+  outline: var(--border-width) solid var(--text-primary);
+}
+
+/* 目盛。刻みは図郭の外へ 6px */
+.sheet-ticks {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  font-family: var(--font-data);
+  font-size: var(--text-map);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-secondary);
+}
+
+.tick {
+  position: absolute;
+  background-color: var(--text-primary);
+}
+
+.tick--top,
+.tick--bottom {
+  width: var(--border-width);
+  height: 6px;
+  translate: -50% 0;
+}
+.tick--top {
+  bottom: 100%;
+}
+.tick--bottom {
+  top: 100%;
+}
+
+.tick--left,
+.tick--right {
+  height: var(--border-width);
+  width: 6px;
+  translate: 0 -50%;
+}
+.tick--left {
+  right: 100%;
+}
+.tick--right {
+  left: 100%;
+}
+
+.tick-label {
+  position: absolute;
+  white-space: nowrap;
+  line-height: 1;
+}
+.tick--top .tick-label {
+  bottom: calc(100% + var(--space-1));
+  left: 50%;
+  translate: -50% 0;
+}
+.tick--left .tick-label {
+  right: calc(100% + var(--space-1));
+  top: 50%;
+  translate: 0 -50%;
+}
+
+/* 整飾: 凡例（左）と、縮尺・出典・素性（右） */
+.sheet-foot {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--space-8);
+  align-items: start;
+}
+
+@media (max-width: 640px) {
+  .sheet {
+    padding: var(--space-6) var(--space-4);
+  }
+  .sheet-foot {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  /* 狭い画面: 高さに合わせず、幅で決めて縦に流す。目盛の文字の余白は左だけ広く */
+  .sheet--fit:not(.sheet--export) {
+    height: auto;
+  }
+  .sheet--fit:not(.sheet--export) .sheet-slot {
+    --sheet-fit-height: 0;
+    min-height: 0;
+    padding: var(--space-6) var(--space-3) var(--space-3) 44px;
+  }
+}
+
+.legend-title {
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+}
+.legend-unit {
+  font-weight: var(--weight-regular);
+  color: var(--text-secondary);
+}
+
+.legend-items,
+.legend-classes {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-1);
+  font-size: var(--text-sm);
+}
+.legend-items li,
+.legend-classes li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.legend-classes {
+  font-family: var(--font-data);
+  font-variant-numeric: tabular-nums;
+}
+
+.legend-swatch {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  outline: var(--border-width) solid var(--border-control);
+  outline-offset: -1px;
+  forced-color-adjust: none;
+}
+
+.legend-ramp {
+  height: 12px;
+  max-width: 320px;
+  forced-color-adjust: none;
+}
+.legend-ramp-labels {
+  display: flex;
+  justify-content: space-between;
+  max-width: 320px;
+  margin-top: var(--space-1);
+  font-family: var(--font-data);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.legend-bands {
+  margin: 0;
+  font-family: var(--font-data);
+  font-size: var(--text-sm);
+}
+
+.sheet-meta {
+  display: grid;
+  gap: var(--space-2);
+  font-family: var(--font-data);
+  font-size: var(--text-map);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-secondary);
+}
+
+.sheet-scale {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.scale-bar {
+  height: 4px;
+  border: var(--border-width) solid var(--text-primary);
+  border-top: none;
+}
+
+.sheet-attribution {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 2px;
+}
+
+/* リンクは下線で示し、色は本文と同じ（DESIGN-SYSTEM §6） */
+.sheet-attribution a {
+  color: inherit;
+  text-decoration: underline;
+}
+
+.sheet-provenance {
+  margin: 0;
+  color: var(--text-primary);
+}
+
+/* 操作は図郭の外に置く（DESIGN-SYSTEM §6 ボタン、§7 整飾）。押せる範囲は 44px */
+.sheet-reset {
+  justify-self: start;
+  min-height: 44px;
+  padding: 0 var(--space-3);
+  font: inherit;
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
+  color: var(--text-primary);
+  background: transparent;
+  border: var(--border-width) solid var(--border-control);
+  border-radius: var(--radius-control);
+  cursor: pointer;
+  transition: background-color var(--duration-fast) var(--ease-standard);
+}
+.sheet-reset:hover {
+  background-color: var(--surface-2);
+}
+
+/* 広い横長の画面（ウェブ）: 整飾を地図の右に置く（DESIGN-SYSTEM §7）。書き出しは縦長なので下のまま */
+@media (min-width: 960px) and (min-aspect-ratio: 1 / 1) {
+  .sheet--fit:not(.sheet--export) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 320px;
+    grid-template-rows: auto minmax(0, 1fr);
+    column-gap: var(--space-8);
+    max-width: 1600px;
+  }
+  .sheet--fit:not(.sheet--export) {
+    padding-top: var(--space-6);
+  }
+  .sheet--fit:not(.sheet--export) .sheet-head {
+    grid-column: 1 / -1;
+  }
+  .sheet--fit:not(.sheet--export) .sheet-slot {
+    min-height: 0;
+  }
+  .sheet--fit:not(.sheet--export) .sheet-foot {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    padding-top: var(--space-6);
+  }
+}
